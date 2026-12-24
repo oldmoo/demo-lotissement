@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Démo gestion de lotissement</title>
+<meta name="claude:search" content="Démo interactive de gestion de lotissement pour promoteurs et coopératives d'habitat. On touche une parcelle sur le plan pour voir son titulaire, ses pièces et ses paiements, réserver, encaisser ou signaler un litige, et suivre chaque client. Plan de parcelles colorées sur fond latérite. Aussi : suivi de parcelles, gestion foncière, plan de lotissement. Données fictives.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#1d1713,#f5eee8);--soft:light-dark(#62564d,#c0b2a6);--line:light-dark(#dccfc4,#46392f);--road:light-dark(#d9854a,#6e3819);--roadink:light-dark(#1d1713,#fff);--pink:#c90f74;--pinkt:light-dark(#b80c69,#ff8cc6);--fill:light-dark(#f7ebe1,#271d17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800}
+h2{font-size:28px;line-height:1.1;font-weight:800}
+h3{font-size:17px;margin:24px 0 6px}
+header,.tools,main,footer{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{padding-block:22px 16px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
+header p,footer,.soft{color:var(--soft)}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+button{cursor:pointer;border:1.5px solid var(--ink);background:transparent;padding:6px 14px;font-weight:600}
+button.go{background:var(--ink);color:var(--bg)}
+button.warn{border-color:var(--pinkt);color:var(--pinkt)}
+button.txt{border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--pinkt);outline-offset:2px}
+input,select{width:100%;border:1.5px solid var(--soft);background:var(--bg);padding:6px 12px}
+label{display:block;font-weight:600;margin-top:12px}
+nav{display:flex;gap:4px}
+nav a{padding:10px 14px;min-height:44px;color:inherit;font-weight:600;text-decoration:none;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:var(--pinkt)}
+.sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-block:14px;gap:16px}
+.sums b{display:block;font-size:clamp(18px,3.2vw,30px);line-height:1.15;font-weight:800}
+.sums span{font-size:14px;color:var(--soft)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:12px;background:var(--road);color:var(--roadink)}
+.tools input{flex:1 1 220px;width:auto;border-color:transparent;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:2px solid transparent;padding:6px 12px}
+.chips button[aria-pressed=true]{outline:3px solid var(--roadink);outline-offset:1px}
+.libre{background:#fff;color:#1d1713}.reservee{background:#bfe3ee;color:#13242e}.vendue{background:#1d1713;color:#fff}.litige{background:var(--pink);color:#fff}
+.plan{background:var(--road);color:var(--roadink)}
+main.plan{padding-block:8px 32px;display:grid;gap:24px}
+.ilots{display:grid;gap:14px 26px;align-content:start}
+.ilots h2{font-size:17px;margin-bottom:6px}
+.lots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.lots button{border:0;border-radius:2px;min-height:68px;padding:6px;text-align:left;line-height:1.2;font-weight:800;font-size:18px}
+.lots small{display:block;font-size:13px;font-weight:600}
+.lots button.dim{opacity:.22}
+.lots button[aria-pressed=true]{outline:4px solid var(--roadink);outline-offset:2px;z-index:1}
+.voie{font-size:14px;font-weight:600;text-align:center;border-block:2px dashed currentColor;padding:7px}
+.panel{background:var(--bg);color:var(--ink);padding:20px;border-radius:6px;align-self:start;scroll-margin-top:12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.tag{padding:4px 10px;border-radius:4px;font-weight:600;font-size:15px;border:1px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin-top:14px}dt{color:var(--soft)}dd{text-align:right;font-weight:600}
+.bar{height:14px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:14px}.bar i{display:block;height:100%;background:var(--road)}
+ul{list-style:none}li{border-top:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+li small{display:block;font-size:14px;color:var(--soft)}
+.miss,.late{color:var(--pinkt);font-weight:600}
+form{background:var(--fill);padding:4px 16px 16px;margin-top:14px;border-radius:6px}
+.note{background:var(--pink);color:#fff;padding:12px 14px;border-radius:6px;margin-top:14px;font-weight:600}
+main.cl{padding-block:24px 40px;display:grid;gap:28px}
+.row{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;display:flex;justify-content:space-between;gap:12px;text-align:left;padding:12px 8px;font-weight:400}
+.row b{display:block}.row[aria-pressed=true]{background:var(--fill)}.row span:last-child{text-align:right}
+footer{padding-block:20px 90px;font-size:15px}
+footer p{max-width:70ch}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));background:var(--ink);color:var(--bg);padding:14px 16px;border-radius:6px;white-space:pre-wrap;z-index:9}
+#toast:empty{display:none}[hidden]{display:none!important}
+@media(min-width:640px){.ilots{grid-template-columns:1fr 1fr}.voie{grid-column:1/-1}}
+@media(min-width:1000px){.ilots{position:sticky;top:16px;align-self:start}main.plan{grid-template-columns:minmax(0,1fr) 390px}.lots{grid-template-columns:repeat(6,minmax(0,1fr))}.lots button{min-height:84px}main.cl{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Lotissement Teranga</h1><p>Démo : lieu, clients et montants fictifs</p></div>
+  <nav aria-label="Vues"><a href="#plan">Plan</a><a href="#clients">Clients</a></nav>
+  <div class="sums" id="sums" style="flex:1 0 100%"></div>
+</header>
+<div class="tools">
+  <input id="q" type="search" placeholder="Parcelle ou client" aria-label="Chercher une parcelle ou un client">
+  <div class="chips" id="chips"></div>
+</div>
+<main class="plan" id="vplan"><div class="ilots" id="ilots"></div><section class="panel" id="panel" tabindex="-1" aria-label="Fiche parcelle"></section></main>
+<main class="cl" id="vcl" hidden><section id="list" aria-label="Liste des clients"></section><section id="fiche" tabindex="-1" aria-label="Fiche client"></section></main>
+<footer><p>Cet outil aide à suivre les dossiers du promoteur. Il ne remplace pas la Conservation foncière ni le notaire : lui seul ne prouve pas la propriété d'un terrain. Rien de ce que vous saisissez ici n'est envoyé ni conservé.</p><button class="txt" id="reset">Recommencer la démo</button></footer>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fr=n=>Math.round(n).toLocaleString('fr-FR')+'\u00a0FCFA';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const ago=m=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-m,Math.min(d.getDate(),28)))};
+const day=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
+const elapsed=s=>{const[y,m,d]=s.split('-').map(Number),n=new Date();return(n.getFullYear()-y)*12+n.getMonth()+1-m-(n.getDate()<d?1:0)};
+const NAMES={libre:'Libre',reservee:'Réservée',vendue:'Vendue',litige:'En litige'};
+const PLURAL={libre:'Libres',reservee:'Réservées',vendue:'Vendues',litige:'En litige'};
+const PIECES=["Copie de la carte d'identité",'Contrat de réservation','Plan de bornage','Attestation de vente'];
+
+function seed(){
+  const clients=['Awa Diop','Moussa Fall','Fatou Sarr','Ibrahima Ba','Mariama Sow','Cheikh Gueye','Khady Mbaye','Ousmane Diallo','Aminata Faye','Modou Seck','Ndeye Thiam','Abdou Kane','Sokhna Cissé','Pape Diouf','Rokhaya Sy','Babacar Niang'].map((n,i)=>({id:i,n,t:'77 555 01 '+String(i+10)}));
+  const P=[];
+  for(const b of'ABCD')for(let i=1;i<=12;i++){const c=[1,6,7,12].includes(i);P.push({id:b+i,m2:c?200:150,prix:c?5200000:3900000,s:'libre',c:null,pay:[],docs:[],hist:[]})}
+  // parcelle, client, mois depuis la réservation, mensualités prévues, mensualités payées
+  [['A1',0,14,10,10],['A2',1,13,10,10],['A3',2,12,10,10],['A5',3,8,10,8],['A6',4,7,20,7],['A7',5,15,10,10],['A8',6,6,10,4],['A10',7,12,10,10],['A12',8,5,20,5],['B1',9,11,10,10],['B2',10,9,20,9],['B4',11,6,10,6],['B5',12,7,20,4],['B7',13,12,10,10],['B9',14,4,10,4],['B12',0,3,20,3],['C1',15,13,10,10],['C3',1,2,10,2],['C6',5,11,10,10],['C8',9,5,10,4],['C11',2,1,20,1],['D2',13,2,20,2],['D7',7,1,10,1]].forEach(([id,c,m,n,k])=>{
+    const p=P.find(x=>x.id===id),dep=p.prix*.3;
+    Object.assign(p,{c,s:k===n?'vendue':'reservee',n,start:ago(m),dep});
+    p.pay.push({d:ago(m),a:dep,l:'Acompte'});
+    p.hist.push({d:ago(m),t:'Réservée par '+clients[c].n});
+    for(let i=1;i<=k;i++)p.pay.push({d:ago(m-i),a:(p.prix-dep)/n,l:'Mensualité '+i});
+    p.docs=PIECES.slice(0,k===n?4:m%3===1?1:2).map((x,i)=>({t:x,d:ago(i===3?m-k:m)}));
+    if(k===n)p.hist.push({d:ago(m-n),t:'Vente confirmée, prix soldé'});
+  });
+  const b4=P.find(x=>x.id==='B4');b4.prev=b4.s;b4.s='litige';b4.why='Une autre personne présente une attestation de vente pour cette parcelle.';b4.hist.push({d:ago(0),t:'Litige signalé, paiements bloqués'});
+  return{P,clients,sel:'A8',cli:6,filt:'',form:'',draft:{},q:''};
+}
+let S=seed();
+const lot=id=>S.P.find(p=>p.id===id),paid=p=>p.pay.reduce((a,x)=>a+x.a,0),left=p=>p.prix-paid(p);
+const month=p=>(p.prix-p.dep)/p.n;
+const late=p=>p.s==='reservee'?Math.max(0,Math.round(p.dep+Math.min(p.n,elapsed(p.start))*month(p)-paid(p))):0;
+const who=p=>p.c==null?null:S.clients[p.c];
+const log=(p,t)=>p.hist.push({d:today(),t});
+let timer;
+function say(t,ms=4500){$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',ms)}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);say(ok)}catch{say('Copie refusée par le navigateur. Voici le texte :\n\n'+t,15000)}}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const match=p=>(!S.filt||p.s===S.filt)&&(!S.q||norm(p.id).startsWith(norm(S.q))||(who(p)&&norm(who(p).n).includes(norm(S.q))));
+const val=(id,d='')=>esc(S.draft[id]??d);
+const view=()=>location.hash==='#clients'?'clients':'plan';
+
+function panel(p){
+  const c=who(p),L=late(p);
+  let h=`<div class="top"><h2>Parcelle ${p.id}</h2><span class="tag ${p.s}">${NAMES[p.s]}</span></div>
+  <dl><dt>Surface</dt><dd>${p.m2} m²</dd><dt>Prix</dt><dd>${fr(p.prix)}</dd>${c?`<dt>Titulaire</dt><dd>${esc(c.n)}</dd><dt>Téléphone</dt><dd>${esc(c.t)}</dd>`:''}</dl>`;
+  if(p.s==='litige')h+=`<p class="note">${esc(p.why)} Aucune vente ni aucun paiement tant que le litige est ouvert.</p>`;
+  if(c)h+=`<div class="bar"><i style="width:${Math.min(100,paid(p)/p.prix*100)}%"></i></div><p>${fr(paid(p))} payés${left(p)>0?`, reste ${fr(left(p))}`:', prix soldé'}</p>${L?`<p class="late">Retard de ${fr(L)}</p>`:''}`;
+  h+='<div class="acts">';
+  if(p.s==='libre')h+='<button class="go" data-a="f-res">Réserver</button>';
+  else h+='<button data-a="double">Essayer de la revendre</button>';
+  if(p.s==='reservee')h+=left(p)>0?'<button class="go" data-a="f-pay">Encaisser</button>':'<button class="go" data-a="sell">Confirmer la vente</button>';
+  if(L)h+='<button data-a="remind">Copier la relance</button>';
+  if(p.s==='litige')h+='<button data-a="unlit">Clore le litige</button>';else if(c)h+='<button class="warn" data-a="f-lit">Signaler un litige</button>';
+  if(p.s==='reservee')h+='<button class="warn" data-a="f-cancel">Annuler la réservation</button>';
+  h+='</div>';
+  const end=t=>`<div class="acts"><button class="go">${t}</button><button type="button" data-a="close">Fermer</button></div></form>`;
+  if(S.form==='res')h+=`<form data-f="res"><label for="nom">Nom du client</label><input id="nom" list="noms" required autocomplete="off" value="${val('nom')}"><datalist id="noms">${S.clients.map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist>
+  <label for="tel">Téléphone</label><input id="tel" value="${val('tel')}" placeholder="77 555 01 99">
+  <label for="acompte">Acompte versé (FCFA)</label><input id="acompte" type="number" min="1" max="${p.prix}" required value="${val('acompte',p.prix*.3)}">
+  <label for="duree">Reste payable en</label><select id="duree">${[10,20].map(n=>`<option value="${n}" ${+S.draft.duree===n?'selected':''}>${n} mois</option>`).join('')}</select>${end('Réserver la parcelle')}`;
+  if(S.form==='pay')h+=`<form data-f="pay"><label for="montant">Montant reçu (FCFA)</label><input id="montant" type="number" min="1" max="${Math.round(left(p))}" required value="${val('montant',Math.round(Math.min(left(p),L||month(p))))}">
+  <label for="moyen">Moyen de paiement</label><select id="moyen">${['Espèces','Virement','Wave','Orange Money','Chèque'].map(x=>`<option ${S.draft.moyen===x?'selected':''}>${x}</option>`).join('')}</select>${end('Enregistrer')}`;
+  if(S.form==='lit')h+=`<form data-f="lit"><label for="motif">Motif du litige</label><input id="motif" required value="${val('motif')}">${end('Bloquer la parcelle')}`;
+  if(S.form==='cancel')h+=`<form data-f="cancel"><p style="padding-top:12px">La parcelle redevient libre. ${fr(paid(p))} déjà versés seront à régler avec ${esc(c.n)}.</p>${end('Annuler la réservation')}`;
+  if(c){
+    h+=`<h3>Pièces du dossier</h3><ul>${PIECES.map(t=>{const d=p.docs.find(x=>x.t===t);return`<li><span>${t}<small>${d?'Ajoutée le '+day(d.d)+(d.f?', '+esc(d.f):''):''}</small></span>${d?'<span>Reçue</span>':t==='Attestation de vente'&&p.s!=='vendue'?'<span class="soft">Après solde</span>':'<span class="miss">Manque</span>'}</li>`}).join('')}</ul>`;
+    const miss=PIECES.filter(t=>!p.docs.some(d=>d.t===t)&&(t!=='Attestation de vente'||p.s==='vendue'));
+    if(miss.length)h+=`<label for="piece">Pièce à ajouter</label><select id="piece">${miss.map(x=>`<option>${x}</option>`).join('')}</select><label for="fic">Photo ou scan</label><input type="file" id="fic" accept="image/*,.pdf">`;
+    h+=`<h3>Paiements</h3><ul>${p.pay.map((x,i)=>`<li><span>${fr(x.a)}<small>${esc(x.l)}, ${day(x.d)}</small></span><button class="txt" data-a="rec" data-i="${i}">Copier le reçu</button></li>`).reverse().join('')}</ul>`;
+  }
+  h+=`<h3>Historique</h3>${p.hist.length?`<ul>${p.hist.map(x=>`<li><span>${esc(x.t)}<small>${day(x.d)}</small></span></li>`).reverse().join('')}</ul>`:'<p class="soft">Aucune opération sur cette parcelle.</p>'}`;
+  return h;
+}
+function render(){
+  const v=view(),owned=S.P.filter(p=>p.c!=null),sum=(a,f)=>a.reduce((t,p)=>t+f(p),0);
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('vplan').hidden=v!=='plan';$('vcl').hidden=v==='plan';$('chips').hidden=v!=='plan';
+  $('sums').innerHTML=[['Encaissé',sum(owned,paid)],['Reste à encaisser',sum(owned,left)],['En retard',sum(owned,late)]].map(([l,n])=>`<div><b>${fr(n)}</b><span>${l}</span></div>`).join('');
+  $('chips').innerHTML=Object.keys(NAMES).map(k=>`<button class="${k}" data-k="${k}" aria-pressed="${S.filt===k}">${PLURAL[k]} ${S.P.filter(p=>p.s===k).length}</button>`).join('');
+  const il=b=>`<div><h2>Îlot ${b}</h2><div class="lots">${S.P.filter(p=>p.id[0]===b).map(p=>`<button class="${p.s}${match(p)?'':' dim'}" data-p="${p.id}" aria-pressed="${S.sel===p.id}" aria-label="Parcelle ${p.id}, ${NAMES[p.s]}${late(p)?', en retard':''}">${p.id}<small>${late(p)?'Retard':p.m2+' m²'}</small></button>`).join('')}</div></div>`;
+  $('ilots').innerHTML=il('A')+il('B')+'<div class="voie">Voie principale, 15 m</div>'+il('C')+il('D');
+  $('panel').innerHTML=panel(lot(S.sel));
+  const mine=c=>S.P.filter(p=>p.c===c.id);
+  const cs=S.clients.filter(c=>!S.q||norm(c.n).includes(norm(S.q))||mine(c).some(p=>norm(p.id).startsWith(norm(S.q)))).sort((a,b)=>sum(mine(b),late)-sum(mine(a),late)||a.n.localeCompare(b.n));
+  $('list').innerHTML='<h2 style="margin-bottom:14px">Clients</h2>'+(cs.map(c=>{const m=mine(c),L=sum(m,late),r=sum(m,left);return`<button class="row" data-c="${c.id}" aria-pressed="${S.cli===c.id}"><span><b>${esc(c.n)}</b>${m.map(p=>p.id).join(', ')||'Aucune parcelle'}</span><span class="${L?'late':''}">${L?'Retard '+fr(L):r?'Reste '+fr(r):m.length?'Soldé':''}</span></button>`}).join('')||'<p>Aucun client ne correspond.</p>');
+  const c=S.clients[S.cli],m=mine(c);
+  $('fiche').innerHTML=`<h2>${esc(c.n)}</h2><p class="soft">${esc(c.t)}</p><dl><dt>Total des achats</dt><dd>${fr(sum(m,p=>p.prix))}</dd><dt>Payé</dt><dd>${fr(sum(m,paid))}</dd><dt>Reste à payer</dt><dd>${fr(sum(m,left))}</dd>${sum(m,late)?`<dt>En retard</dt><dd class="late">${fr(sum(m,late))}</dd>`:''}</dl>`+m.map(p=>`<h3>Parcelle ${p.id}, ${NAMES[p.s].toLowerCase()}</h3><div class="bar" style="margin-top:4px"><i style="width:${Math.min(100,paid(p)/p.prix*100)}%"></i></div><p>${fr(paid(p))} sur ${fr(p.prix)}</p>${p.s==='reservee'&&left(p)>0?`<p class="soft">Mensualité : ${fr(month(p))}</p>`:''}<button class="txt" data-open="${p.id}">Ouvrir la parcelle ${p.id}</button>`).join('');
+}
+const show=id=>{if(innerWidth<1000)$(id).scrollIntoView({block:'start'});$(id).focus({preventScroll:true})};
+const pick=id=>{S.sel=id;S.form='';S.draft={};if(lot(id).c!=null)S.cli=lot(id).c};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const p=lot(S.sel),d=b.dataset,c=who(p);
+  if(b.id==='reset'){S=seed();$('q').value='';render();say('La démo est revenue à son état de départ.')}
+  else if(d.k){S.filt=S.filt===d.k?'':d.k;render()}
+  else if(d.p){pick(d.p);render();show('panel')}
+  else if(d.c){S.cli=+d.c;render();show('fiche')}
+  else if(d.open){pick(d.open);location.hash='plan';render();show('panel')}
+  else if(d.a){
+    const a=d.a;
+    if(a.startsWith('f-')){S.form=a.slice(2);S.draft={};render();$('panel').querySelector('form input,form button')?.focus()}
+    else if(a==='close'){S.form='';render()}
+    else if(a==='double'){log(p,'Tentative de seconde vente refusée');render();say(`Vente refusée : la parcelle ${p.id} est déjà au nom de ${c.n}. La tentative est inscrite dans l'historique.`,7000)}
+    else if(a==='sell'){p.s='vendue';log(p,'Vente confirmée, prix soldé');render();say('Vente confirmée. Il reste à joindre l\'attestation de vente.')}
+    else if(a==='unlit'){p.s=p.prev;log(p,'Litige clos');render();say('Litige clos. La parcelle reprend son statut précédent.')}
+    else if(a==='remind')copy(`Bonjour ${c.n}, sauf erreur de notre part, il reste ${fr(late(p))} à régler sur les échéances passées de la parcelle ${p.id}, Lotissement Teranga. Merci de nous contacter.`,'Relance copiée. Collez-la dans WhatsApp ou un SMS.');
+    else if(a==='rec'){const x=p.pay[+d.i],r=p.prix-p.pay.slice(0,+d.i+1).reduce((t,y)=>t+y.a,0);copy(`Reçu ${p.id}-${+d.i+1}\nLotissement Teranga\nClient : ${c.n}\nParcelle : ${p.id}\nMontant reçu : ${fr(x.a)} (${x.l})\nDate : ${day(x.d)}\nReste à payer : ${fr(r)}`,'Reçu copié. Collez-le dans WhatsApp ou un SMS.')}
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const p=lot(S.sel),f=e.target.dataset.f;let msg='';
+  if(f==='res'){
+    if(p.s!=='libre')return say('Cette parcelle n\'est plus libre.');
+    const n=$('nom').value.trim(),a=+$('acompte').value;if(!n)return say('Indiquez le nom du client.');
+    let c=S.clients.find(x=>norm(x.n)===norm(n));
+    if(!c){c={id:S.clients.length,n,t:$('tel').value.trim()||'Téléphone non renseigné'};S.clients.push(c)}
+    Object.assign(p,{s:'reservee',c:c.id,n:+$('duree').value,start:today(),dep:a,pay:[{d:today(),a,l:'Acompte'}],docs:[]});
+    S.cli=c.id;log(p,'Réservée par '+c.n);msg=`Parcelle ${p.id} réservée pour ${c.n}.`;
+  }else if(f==='pay'){
+    const a=+$('montant').value;p.pay.push({d:today(),a,l:$('moyen').value});log(p,'Paiement reçu : '+fr(a));
+    msg=left(p)>0?`Paiement enregistré. Reste ${fr(left(p))}.`:'Prix soldé. Vous pouvez confirmer la vente.';
+  }else if(f==='lit'){p.prev=p.s;p.s='litige';p.why=$('motif').value.trim().replace(/[.\s]*$/,'.');log(p,'Litige signalé, paiements bloqués');msg='Parcelle bloquée.'}
+  else if(f==='cancel'){log(p,`Réservation de ${who(p).n} annulée, ${fr(paid(p))} à régler`);Object.assign(p,{s:'libre',c:null,pay:[],docs:[]});msg=`La parcelle ${p.id} est de nouveau libre.`}
+  S.form='';S.draft={};render();say(msg);
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value.trim();render()}else if(e.target.closest('form'))S.draft[e.target.id]=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id!=='fic'||!e.target.files[0])return;const p=lot(S.sel),t=$('piece').value;p.docs.push({t,d:today(),f:e.target.files[0].name});log(p,'Pièce ajoutée : '+t);render();say('Pièce notée au dossier. Dans la démo, le fichier lui-même n\'est pas envoyé.')});
+addEventListener('hashchange',render);
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+const start=d=>{if(d?.P)S=d;$('q').value=S.q;render()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
